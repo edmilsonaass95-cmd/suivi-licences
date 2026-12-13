@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { CopyIcon, ExternalLinkIcon } from "lucide-react";
+import { CopyIcon, ExternalLinkIcon, QrCodeIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -37,6 +37,15 @@ export function FormLink() {
       >
         <ExternalLinkIcon className="size-4" />
         Ouvrir
+      </a>
+      <a
+        href="/affiche"
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+      >
+        <QrCodeIcon className="size-4" />
+        Affiche avec QR code
       </a>
     </div>
   );

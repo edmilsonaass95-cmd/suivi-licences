@@ -21,8 +21,8 @@ export async function soumettreDemande(values: unknown, piege: string) {
     console.error("soumettre_demande:", error.message);
     return {
       error: error.message.includes("TROP_DE_DEMANDES")
-        ? "Beaucoup de demandes arrivent en même temps : réessaie dans quelques minutes."
-        : "L'envoi a échoué. Réessaie, ou adresse-toi au bureau.",
+        ? "Beaucoup de demandes arrivent en même temps : réessayez dans quelques minutes."
+        : "L'envoi a échoué. Réessayez, ou adressez-vous au bureau.",
     };
   }
   return { success: true };

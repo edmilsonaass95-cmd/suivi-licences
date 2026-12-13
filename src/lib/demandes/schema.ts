@@ -17,14 +17,14 @@ export const MAX_CHEQUES = 4;
 
 const montant = z.coerce
   .number()
-  .positive("Indique un montant")
+  .positive("Indiquez un montant")
   .max(5000, "Montant trop élevé");
 
 const chequeSchema = z.object({
   montant,
   numero: z.string().trim().max(30).optional(),
   banque: z.string().trim().max(60).optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choisis une date d'encaissement"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choisissez une date d'encaissement"),
 });
 
 const paiementSchema = z.object({
@@ -46,12 +46,12 @@ const licencieSchema = z
     cheques: z.array(chequeSchema).max(MAX_CHEQUES),
   })
   .refine((l) => l.paiements.length + l.cheques.length > 0, {
-    message: "Ajoute au moins un moyen de paiement pour chaque licencié",
+    message: "Ajoutez au moins un moyen de paiement pour chaque licencié",
   });
 
 export const demandeSchema = z.object({
   payeur: z.object({
-    nom: z.string().trim().min(1, "Indique ton nom").max(80),
+    nom: z.string().trim().min(1, "Indiquez votre nom").max(80),
     telephone: z.string().trim().max(30).optional(),
   }),
   licencies: z.array(licencieSchema).min(1).max(MAX_LICENCIES),

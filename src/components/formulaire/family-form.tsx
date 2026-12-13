@@ -140,7 +140,7 @@ export function FamilyForm() {
       if (result.error) setError(result.error);
       else setSent(true);
     } catch {
-      setError("L'envoi a échoué. Vérifie ta connexion et réessaie.");
+      setError("L'envoi a échoué. Vérifiez votre connexion et réessayez.");
     }
     setSubmitting(false);
   }
@@ -151,7 +151,7 @@ export function FamilyForm() {
         <CheckCircle2Icon className="mx-auto size-10 text-primary" />
         <h2 className="mt-3 text-lg font-semibold">Demande envoyée</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Présente-toi au bureau avec ton règlement. Le paiement sera
+          Présentez-vous au bureau avec votre règlement. Le paiement sera
           enregistré après vérification.
         </p>
         <Button
@@ -448,7 +448,7 @@ export function FamilyForm() {
         {submitting ? "Envoi..." : "Envoyer au bureau"}
       </Button>
       <p className="text-xs text-muted-foreground">
-        Ces informations servent uniquement à l&apos;enregistrement de ton
+        Ces informations servent uniquement à l&apos;enregistrement de votre
         paiement par le club.
       </p>
     </form>
