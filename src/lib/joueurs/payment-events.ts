@@ -8,7 +8,7 @@ import { formatDateFr } from "@/lib/date";
 /** Ligne de la table payment_events (remplie par la base). */
 export type PaymentEvent = {
   id: number;
-  entity: "payment" | "cheque" | "prelevement";
+  entity: "payment" | "cheque" | "prelevement" | "defraiement";
   action: "insert" | "update" | "delete";
   old_data: Record<string, unknown> | null;
   new_data: Record<string, unknown> | null;
@@ -55,6 +55,7 @@ const FIELDS: Record<PaymentEvent["entity"], Field[]> = {
     ["numero_cheque", "n° de chèque", text],
     ["banque", "banque", text],
   ],
+  defraiement: [["coach", "coach", text]],
   prelevement: [
     [
       "statut",
@@ -69,6 +70,7 @@ const FIELDS: Record<PaymentEvent["entity"], Field[]> = {
 };
 
 function subject(entity: PaymentEvent["entity"], row: Row): string {
+  if (entity === "defraiement") return `Défraiement (${text(row.coach)})`;
   if (entity === "payment") return `Paiement ${mode(row.mode)}`;
   if (entity === "cheque") {
     const numero = row.numero_cheque ? `n° ${row.numero_cheque}` : `${row.numero_ordre}`;
@@ -84,6 +86,12 @@ function subject(entity: PaymentEvent["entity"], row: Row): string {
 export function describePaymentEvent(event: PaymentEvent): string | null {
   const before = event.old_data ?? {};
   const after = event.new_data ?? {};
+
+  if (event.entity === "defraiement" && event.action !== "update") {
+    return event.action === "insert"
+      ? `Défraiement : pris en charge par ${text(after.coach)}`
+      : `Défraiement de ${text(before.coach)} retiré`;
+  }
 
   if (event.action === "insert") {
     if (event.entity === "payment") {

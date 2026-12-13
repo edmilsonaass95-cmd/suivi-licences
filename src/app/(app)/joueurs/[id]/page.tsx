@@ -12,6 +12,8 @@ import { AddPaymentDialog } from "@/components/joueurs/add-payment-dialog";
 import { EditPlayerDialog } from "@/components/joueurs/edit-player-dialog";
 import { PaymentHistory, type PaymentRow } from "@/components/joueurs/payment-history";
 import { PaymentJournal } from "@/components/joueurs/payment-journal";
+import { DefraiementCard } from "@/components/defraiements/defraiement-card";
+import type { DefraiementEtat } from "@/lib/joueurs/defraiement";
 import type { PaymentEvent } from "@/lib/joueurs/payment-events";
 import { AttachmentsSection } from "@/components/joueurs/attachments-section";
 import { ExportPlayerPdfButton } from "@/components/joueurs/export-player-pdf-button";
@@ -46,6 +48,8 @@ export default async function PlayerDetailPage({
     { data: allPlayers },
     { data: attachments },
     { data: events },
+    { data: defraiement },
+    { data: coachRows },
     { isAdmin, canWrite },
   ] = await Promise.all([
     supabase.from("players").select("*").eq("id", id).maybeSingle(),
@@ -74,6 +78,13 @@ export default async function PlayerDetailPage({
       .order("changed_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(200),
+    supabase
+      .from("defraiement_etats")
+      .select("*")
+      .eq("player_id", id)
+      .eq("saison_start", getSaisonStart())
+      .maybeSingle(),
+    supabase.from("defraiements").select("coach").limit(1000),
     getCurrentUserRoles(),
   ]);
 
@@ -155,6 +166,9 @@ export default async function PlayerDetailPage({
               </Badge>
             ) : (
               <Badge variant="destructive">Dû</Badge>
+            )}
+            {Number(defraiement?.reste ?? 0) > 0 && (
+              <Badge variant="outline">Défraiement</Badge>
             )}
           </div>
         </div>
@@ -298,6 +312,13 @@ export default async function PlayerDetailPage({
           )}
         </CardContent>
       </Card>
+
+      <DefraiementCard
+        playerId={player.id}
+        etat={defraiement as DefraiementEtat | null}
+        coaches={[...new Set((coachRows ?? []).map((c) => c.coach))].sort()}
+        canWrite={canWrite}
+      />
 
       <h2 className="mb-3 text-lg font-semibold">Historique des paiements</h2>
       <PaymentHistory payments={paymentRows} canWrite={canWrite} />

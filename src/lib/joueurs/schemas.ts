@@ -106,6 +106,7 @@ export const paymentSchema = z.discriminatedUnion("mode", [
   simpleModeSchema.extend({ mode: z.literal("pass_aglo") }),
   simpleModeSchema.extend({ mode: z.literal("pass_sport") }),
   simpleModeSchema.extend({ mode: z.literal("cb") }),
+  simpleModeSchema.extend({ mode: z.literal("ancv") }),
   simpleModeSchema.extend({ mode: z.literal("autre") }),
   simpleModeSchema.extend({ mode: z.literal("non_renseigne") }),
   z.object({
@@ -124,7 +125,13 @@ export const paymentSchema = z.discriminatedUnion("mode", [
 
 export type PaymentFormValues = z.infer<typeof paymentSchema>;
 
-export const PAYMENT_MODE_LABELS: Record<PaymentFormValues["mode"], string> = {
+/**
+ * « defraiement » n'est pas un mode saisissable : ces paiements sont créés par
+ * le bouton « Comptabiliser comme déduit ».
+ */
+export type PaymentMode = PaymentFormValues["mode"] | "defraiement";
+
+export const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = {
   espece: "Espèces",
   virement: "Virement",
   cheque: "Chèque",
@@ -133,6 +140,8 @@ export const PAYMENT_MODE_LABELS: Record<PaymentFormValues["mode"], string> = {
   pass_aglo: "Pass Aglo",
   pass_sport: "Pass Sport",
   cb: "CB",
+  ancv: "ANCV",
+  defraiement: "Défraiement",
   autre: "Autre",
   non_renseigne: "Non renseigné",
 };

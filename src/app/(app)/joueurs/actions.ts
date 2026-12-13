@@ -114,12 +114,15 @@ export async function sendRelances(playerIds: string[]) {
   // Joueurs qui ont encore une échéance de prélèvement planifiée : le solde
   // va se régler tout seul, inutile de les relancer.
   const withPlannedEcheance = new Set<string>();
+  // Licence prise en charge par un coach : la famille n'est pas relancée.
+  const withDefraiement = new Set<string>();
 
   for (const batch of chunk(playerIds, ID_BATCH_SIZE)) {
     const [
       { data: playerBatch, error: playersError },
       { data: balanceBatch, error: balancesError },
       { data: plannedBatch, error: plannedError },
+      { data: defraiementBatch },
     ] = await Promise.all([
       supabase
         .from("players")
@@ -132,7 +135,13 @@ export async function sendRelances(playerIds: string[]) {
         .eq("statut", "prevu")
         .eq("payments.saison_start", getSaisonStart())
         .in("payments.player_id", batch),
+      supabase
+        .from("defraiements")
+        .select("player_id")
+        .eq("saison_start", getSaisonStart())
+        .in("player_id", batch),
     ]);
+    for (const d of defraiementBatch ?? []) withDefraiement.add(d.player_id);
     if (playersError) return { error: playersError.message };
     if (balancesError) return { error: balancesError.message };
     if (plannedError) return { error: plannedError.message };
@@ -162,6 +171,10 @@ export async function sendRelances(playerIds: string[]) {
 
     if (solde <= 0) {
       failed.push({ nom: p.nom, prenom: p.prenom, reason: "Déjà soldé" });
+      continue;
+    }
+    if (withDefraiement.has(p.id)) {
+      failed.push({ nom: p.nom, prenom: p.prenom, reason: "Défraiement" });
       continue;
     }
     if (withPlannedEcheance.has(p.id)) {

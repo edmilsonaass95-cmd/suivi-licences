@@ -169,6 +169,8 @@ export type PlayerRow = {
   paid: number;
   solde: number;
   previousSolde?: number;
+  /** Coach qui a encore un montant à prendre en charge (défraiement). */
+  defraiement: string | null;
   /** Modes de paiement enregistrés pour la saison. */
   modes: string[];
 };
@@ -229,7 +231,11 @@ export function PlayersTable({
     const matchesNature = nature === "toutes" || r.nature === nature;
     const matchesPaiement =
       paiement === "tous" ||
-      (paiement === "aucun" ? r.modes.length === 0 : r.modes.includes(paiement));
+      (paiement === "aucun"
+        ? r.modes.length === 0
+        : paiement === "defraiement_attente"
+          ? r.defraiement !== null
+          : r.modes.includes(paiement));
     const isSolde = r.licencePrice > 0 && r.paid >= r.licencePrice;
     const matchesStatut =
       statut === "tous" ||
@@ -261,6 +267,7 @@ export function PlayersTable({
         ? { [`${previousSoldeLabel} (€)`]: r.previousSolde ?? 0 }
         : {}),
       Statut: statutLabel(r.paid, r.licencePrice),
+      Défraiement: r.defraiement ?? "",
     }));
     exportToExcel(`joueurs-${todayStamp()}.xlsx`, "Joueurs", exportRows);
   }
@@ -485,6 +492,8 @@ export function PlayersTable({
                   ? "Tous types de paiement"
                   : v === "aucun"
                     ? "Aucun paiement"
+                    : v === "defraiement_attente"
+                      ? "Défraiement à déduire"
                     : PAYMENT_MODE_LABELS[v as keyof typeof PAYMENT_MODE_LABELS]
               }
             </SelectValue>
@@ -492,6 +501,9 @@ export function PlayersTable({
           <SelectContent>
             <SelectItem value="tous">Tous types de paiement</SelectItem>
             <SelectItem value="aucun">Aucun paiement</SelectItem>
+            <SelectItem value="defraiement_attente">
+              Défraiement à déduire
+            </SelectItem>
             {Object.entries(PAYMENT_MODE_LABELS).map(([value, label]) => (
               <SelectItem key={value} value={value}>
                 {label}
@@ -541,8 +553,9 @@ export function PlayersTable({
                 <AlertDialogDescription>
                   Un e-mail rappelant leur solde à régler sera envoyé à
                   l&apos;adresse enregistrée de chaque joueur sélectionné.
-                  Les joueurs déjà soldés, sans e-mail ou qui ont encore une
-                  échéance de prélèvement planifiée seront ignorés.
+                  Les joueurs déjà soldés, sans e-mail, en défraiement ou qui
+                  ont encore une échéance de prélèvement planifiée seront
+                  ignorés.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -699,6 +712,15 @@ export function PlayersTable({
                 )}
                 <TableCell>
                   <StatusBadge paid={r.paid} expected={r.licencePrice} />
+                  {r.defraiement && (
+                    <Badge
+                      variant="outline"
+                      className="ml-1"
+                      title={`Pris en charge par ${r.defraiement}`}
+                    >
+                      Défraiement
+                    </Badge>
+                  )}
                 </TableCell>
               </TableRow>
             ))}

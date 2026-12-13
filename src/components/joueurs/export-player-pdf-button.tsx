@@ -3,7 +3,7 @@
 import { FileTextIcon } from "lucide-react";
 
 import { exportPlayerToPdf, type PlayerPdfInfo } from "@/lib/export-pdf";
-import { PAYMENT_MODE_LABELS, type PaymentFormValues } from "@/lib/joueurs/schemas";
+import { PAYMENT_MODE_LABELS, type PaymentMode } from "@/lib/joueurs/schemas";
 import { CHEQUE_STATUT_LABEL, PRELEVEMENT_STATUT_LABEL } from "@/lib/joueurs/statut-labels";
 import { formatDateFr } from "@/lib/date";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,7 @@ export function ExportPlayerPdfButton({
       return [
         {
           date: formatDateFr(p.created_at),
-          mode: PAYMENT_MODE_LABELS[p.mode as PaymentFormValues["mode"]],
+          mode: PAYMENT_MODE_LABELS[p.mode as PaymentMode],
           detail: "—",
           montant: p.amount,
           statut: "Encaissé",

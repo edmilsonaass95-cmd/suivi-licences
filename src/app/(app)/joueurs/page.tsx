@@ -56,6 +56,20 @@ export default async function JoueursPage() {
     ),
   ]);
 
+  // Vide tant que la migration des défraiements n'est pas passée.
+  const { data: defraiements } = await fetchAllRows((from, to) =>
+    supabase
+      .from("defraiement_etats")
+      .select("id, player_id, coach, reste")
+      .eq("saison_start", selectedSaison)
+      .gt("reste", 0)
+      .order("id")
+      .range(from, to)
+  );
+  const coachByPlayer = new Map<string, string>(
+    (defraiements ?? []).map((d) => [d.player_id, d.coach])
+  );
+
   const modesByPlayer = new Map<string, Set<string>>();
   for (const pay of seasonPayments ?? []) {
     const modes = modesByPlayer.get(pay.player_id) ?? new Set<string>();
@@ -127,6 +141,7 @@ export default async function JoueursPage() {
       solde,
       previousSolde: previousSoldeByPlayer?.get(p.id),
       modes: [...(modesByPlayer.get(p.id) ?? [])],
+      defraiement: coachByPlayer.get(p.id) ?? null,
     };
   });
 

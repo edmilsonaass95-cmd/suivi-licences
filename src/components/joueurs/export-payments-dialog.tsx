@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { DownloadIcon } from "lucide-react";
 
 import { getPaymentsForExport } from "@/app/(app)/joueurs/actions";
-import { PAYMENT_MODE_LABELS, type PaymentFormValues } from "@/lib/joueurs/schemas";
+import { PAYMENT_MODE_LABELS, type PaymentFormValues, type PaymentMode } from "@/lib/joueurs/schemas";
 import { PLAYER_STATUT_LABEL } from "@/lib/joueurs/statut-labels";
 import { formatDateFr } from "@/lib/date";
 import { exportToExcel, todayStamp } from "@/lib/export-xlsx";
@@ -59,7 +59,7 @@ export function ExportPaymentsDialog({ categories }: { categories: string[] }) {
       Joueur: p.joueur,
       Genre: p.sexe ?? "",
       Catégorie: p.categorie ?? "",
-      Mode: PAYMENT_MODE_LABELS[p.mode as PaymentFormValues["mode"]],
+      Mode: PAYMENT_MODE_LABELS[p.mode as PaymentMode],
       "Montant (€)": p.amount,
       Statut: p.statut,
       "Statut joueur": p.statutJoueurLabel,

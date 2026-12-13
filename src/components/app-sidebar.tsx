@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Users,
   CalendarClock,
+  HandCoins,
   Landmark,
   Upload,
   ShieldCheck,
@@ -29,6 +30,7 @@ const navItems = [
   { href: "/joueurs", label: "Joueurs", icon: Users },
   { href: "/echeancier", label: "Échéancier", icon: CalendarClock },
   { href: "/prelevements", label: "Paiements en ligne", icon: Landmark },
+  { href: "/defraiements", label: "Défraiements", icon: HandCoins },
 ];
 
 const adminItems = [

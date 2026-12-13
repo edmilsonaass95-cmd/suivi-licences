@@ -46,6 +46,7 @@ const SIMPLE_MODES: Mode[] = [
   "pass_aglo",
   "pass_sport",
   "cb",
+  "ancv",
   "autre",
   "non_renseigne",
 ];
@@ -147,7 +148,9 @@ export function AddPaymentDialog({ playerId }: { playerId: string }) {
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                {Object.entries(PAYMENT_MODE_LABELS).map(([value, label]) => (
+                {Object.entries(PAYMENT_MODE_LABELS)
+                  .filter(([value]) => value !== "defraiement")
+                  .map(([value, label]) => (
                   <SelectItem key={value} value={value}>
                     {label}
                   </SelectItem>

@@ -7,7 +7,7 @@ import { MoreHorizontalIcon } from "lucide-react";
 
 import { updateChequeStatut } from "@/app/(app)/echeancier/actions";
 import { updatePrelevementStatut } from "@/app/(app)/prelevements/actions";
-import { PAYMENT_MODE_LABELS, type PaymentFormValues } from "@/lib/joueurs/schemas";
+import { PAYMENT_MODE_LABELS, type PaymentMode } from "@/lib/joueurs/schemas";
 import {
   CHEQUE_STATUT_LABEL,
   PRELEVEMENT_STATUT_LABEL,
@@ -62,7 +62,7 @@ type Prelevement = {
 
 export type PaymentRow = {
   id: string;
-  mode: PaymentFormValues["mode"];
+  mode: PaymentMode;
   amount: number;
   note: string | null;
   created_at: string;
@@ -140,7 +140,12 @@ export function PaymentHistory({
               </span>
               {canWrite && (
                 <>
-                  <EditPaymentDialog payment={payment} />
+                  {/* Une déduction de défraiement ne se modifie pas : elle se supprime. */}
+                  {payment.mode !== "defraiement" && (
+                    <EditPaymentDialog
+                      payment={{ ...payment, mode: payment.mode }}
+                    />
+                  )}
                   <DeletePaymentButton paymentId={payment.id} />
                 </>
               )}
