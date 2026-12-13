@@ -8,6 +8,7 @@ import {
   Users,
   CalendarClock,
   HandCoins,
+  Inbox,
   Landmark,
   Upload,
   ShieldCheck,
@@ -27,6 +28,7 @@ import {
 
 const navItems = [
   { href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
+  { href: "/demandes", label: "À valider", icon: Inbox },
   { href: "/joueurs", label: "Joueurs", icon: Users },
   { href: "/echeancier", label: "Échéancier", icon: CalendarClock },
   { href: "/prelevements", label: "Paiements en ligne", icon: Landmark },
@@ -38,7 +40,14 @@ const adminItems = [
   { href: "/users", label: "Utilisateurs", icon: ShieldCheck },
 ];
 
-export function AppSidebar({ isAdmin }: { isAdmin: boolean }) {
+export function AppSidebar({
+  isAdmin,
+  pendingCount = 0,
+}: {
+  isAdmin: boolean;
+  /** Demandes des familles en attente de validation. */
+  pendingCount?: number;
+}) {
   const pathname = usePathname();
 
   return (
@@ -70,6 +79,11 @@ export function AppSidebar({ isAdmin }: { isAdmin: boolean }) {
                   >
                     <item.icon />
                     <span>{item.label}</span>
+                    {item.href === "/demandes" && pendingCount > 0 && (
+                      <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-xs font-medium text-white group-data-[collapsible=icon]:hidden">
+                        {pendingCount}
+                      </span>
+                    )}
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}

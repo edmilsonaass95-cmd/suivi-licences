@@ -63,16 +63,19 @@ export type CreatedPlayer = { id: string; nom: string; prenom: string };
  */
 export function CreatePlayerDialog({
   nomPrenom,
+  initial: given,
   open,
   onOpenChange,
   onCreated,
 }: {
   nomPrenom: string;
+  /** Nom et prénom déjà séparés ; sinon déduits de « NOM Prénom ». */
+  initial?: { nom: string; prenom: string };
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (player: CreatedPlayer) => void;
 }) {
-  const initial = splitNomPrenom(nomPrenom);
+  const initial = given ?? splitNomPrenom(nomPrenom);
   const [nom, setNom] = useState(initial.nom);
   const [prenom, setPrenom] = useState(initial.prenom);
   const [dateNaissance, setDateNaissance] = useState("");
@@ -118,9 +121,9 @@ export function CreatePlayerDialog({
         <DialogHeader>
           <DialogTitle>Créer le joueur</DialogTitle>
           <DialogDescription>
-            « {nomPrenom} » n&apos;existe pas encore. Le fichier ne contient
-            pas la date de naissance : renseigne-la pour calculer la catégorie
-            et le prix de la licence.
+            « {nomPrenom} » n&apos;existe pas encore. Renseigne la date de
+            naissance complète pour calculer la catégorie et le prix de la
+            licence.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">

@@ -26,6 +26,12 @@ export default async function AppLayout({
     .select("role")
     .eq("user_id", user?.id ?? "");
 
+  // Absent tant que la migration des demandes n'est pas passée : 0.
+  const { count: pendingCount } = await supabase
+    .from("demandes_paiement")
+    .select("id", { count: "exact", head: true })
+    .eq("statut", "en_attente");
+
   const isAdmin = roles?.some((r) => r.role === "admin") ?? false;
   const displayName =
     (user?.user_metadata?.full_name as string | undefined) ??
@@ -34,7 +40,7 @@ export default async function AppLayout({
 
   return (
     <SidebarProvider>
-      <AppSidebar isAdmin={isAdmin} />
+      <AppSidebar isAdmin={isAdmin} pendingCount={pendingCount ?? 0} />
       <SidebarInset>
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger />

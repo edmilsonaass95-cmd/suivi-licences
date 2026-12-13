@@ -55,7 +55,10 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  if (!user && !isAuthRoute) {
+  // Formulaire des familles : ouvert sans compte (il ne permet que d'envoyer).
+  const isPublicRoute = request.nextUrl.pathname === "/formulaire";
+
+  if (!user && !isAuthRoute && !isPublicRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth";
     return NextResponse.redirect(url);
