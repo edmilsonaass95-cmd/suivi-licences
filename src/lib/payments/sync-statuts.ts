@@ -30,3 +30,17 @@ export async function syncOverduePrelevements(supabase: SupabaseClient) {
     .is("reference_externe", null)
     .lt("date_prelevement", today);
 }
+
+/**
+ * Applique les deux passages automatiques. La fonction de base les marque comme
+ * « automatiques » dans l'historique ; à défaut (migration non passée), on fait
+ * les mises à jour directement.
+ */
+export async function syncOverdueStatuts(supabase: SupabaseClient) {
+  const { error } = await supabase.rpc("sync_overdue_statuts");
+  if (!error) return;
+  await Promise.all([
+    syncOverdueCheques(supabase),
+    syncOverduePrelevements(supabase),
+  ]);
+}

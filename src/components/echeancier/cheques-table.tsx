@@ -7,6 +7,10 @@ import { toast } from "sonner";
 import { MoreHorizontalIcon } from "lucide-react";
 
 import { updateChequeStatut } from "@/app/(app)/echeancier/actions";
+import {
+  ReturnChequeDialog,
+  type ReturnedCheque,
+} from "@/components/joueurs/return-cheque-dialog";
 import { parseDateOnly, formatDateFr } from "@/lib/date";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -37,7 +41,7 @@ export type ChequeRow = {
   numeroCheque: string | null;
   montant: number;
   dateEncaissement: string;
-  statut: "a_encaisser" | "encaisse" | "impaye";
+  statut: "a_encaisser" | "encaisse" | "impaye" | "rendu";
   banque: string | null;
   playerId: string;
   playerName: string;
@@ -52,14 +56,16 @@ const STATUT_LABELS: Record<ChequeRow["statut"], string> = {
   a_encaisser: "À encaisser",
   encaisse: "Encaissé",
   impaye: "Impayé",
+  rendu: "Rendu",
 };
 
-const FILTERS = ["tous", "a_encaisser", "encaisse", "impaye"] as const;
+const FILTERS = ["tous", "a_encaisser", "encaisse", "impaye", "rendu"] as const;
 const FILTER_LABELS: Record<(typeof FILTERS)[number], string> = {
   tous: "Tous",
   a_encaisser: "À encaisser",
   encaisse: "Encaissés",
   impaye: "Impayés",
+  rendu: "Rendus",
 };
 
 function StatutBadge({ row }: { row: ChequeRow }) {
@@ -68,6 +74,7 @@ function StatutBadge({ row }: { row: ChequeRow }) {
 
   if (row.statut === "encaisse") return <Badge>Encaissé</Badge>;
   if (row.statut === "impaye") return <Badge variant="destructive">Impayé</Badge>;
+  if (row.statut === "rendu") return <Badge variant="secondary">Rendu</Badge>;
   return (
     <Badge
       className={
@@ -98,6 +105,7 @@ export function ChequesTable({
 }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("tous");
   const router = useRouter();
+  const [returning, setReturning] = useState<ReturnedCheque | null>(null);
 
   const filtered = rows.filter(
     (r) => filter === "tous" || r.statut === filter
@@ -112,7 +120,7 @@ export function ChequesTable({
 
   const handleStatutChange = async (
     chequeId: string,
-    statut: ChequeRow["statut"]
+    statut: Exclude<ChequeRow["statut"], "rendu">
   ) => {
     const result = await updateChequeStatut(chequeId, statut);
     if (result.error) {
@@ -224,6 +232,20 @@ export function ChequesTable({
                             >
                               Remettre à encaisser
                             </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={row.statut === "rendu"}
+                              onClick={() =>
+                                setReturning({
+                                  id: row.id,
+                                  numero: row.numeroCheque
+                                    ? `n° ${row.numeroCheque}`
+                                    : `${row.numeroOrdre}`,
+                                  montant: row.montant,
+                                })
+                              }
+                            >
+                              Rendre / remplacer…
+                            </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
@@ -235,6 +257,13 @@ export function ChequesTable({
           </div>
         </div>
       ))}
+      {returning && (
+        <ReturnChequeDialog
+          key={returning.id}
+          cheque={returning}
+          onClose={() => setReturning(null)}
+        />
+      )}
     </div>
   );
 }

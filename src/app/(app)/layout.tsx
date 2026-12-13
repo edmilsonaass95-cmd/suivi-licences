@@ -7,10 +7,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { AppSidebar } from "@/components/app-sidebar";
 import { UserMenu } from "@/components/user-menu";
-import {
-  syncOverdueCheques,
-  syncOverduePrelevements,
-} from "@/lib/payments/sync-statuts";
+import { syncOverdueStatuts } from "@/lib/payments/sync-statuts";
 
 export default async function AppLayout({
   children,
@@ -22,10 +19,7 @@ export default async function AppLayout({
     data: { user },
   } = await supabase.auth.getUser();
 
-  await Promise.all([
-    syncOverdueCheques(supabase),
-    syncOverduePrelevements(supabase),
-  ]);
+  await syncOverdueStatuts(supabase);
 
   const { data: roles } = await supabase
     .from("user_roles")

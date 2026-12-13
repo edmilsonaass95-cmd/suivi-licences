@@ -1,10 +1,11 @@
-export type ChequeStatut = "a_encaisser" | "encaisse" | "impaye";
+export type ChequeStatut = "a_encaisser" | "encaisse" | "impaye" | "rendu";
 export type PrelevementStatut = "prevu" | "preleve" | "echec" | "annule";
 
 export const CHEQUE_STATUT_LABEL: Record<ChequeStatut, string> = {
   a_encaisser: "À encaisser",
   encaisse: "Encaissé",
   impaye: "Impayé",
+  rendu: "Rendu",
 };
 
 export const PRELEVEMENT_STATUT_LABEL: Record<PrelevementStatut, string> = {

@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { AddPaymentDialog } from "@/components/joueurs/add-payment-dialog";
 import { EditPlayerDialog } from "@/components/joueurs/edit-player-dialog";
 import { PaymentHistory, type PaymentRow } from "@/components/joueurs/payment-history";
+import { PaymentJournal } from "@/components/joueurs/payment-journal";
+import type { PaymentEvent } from "@/lib/joueurs/payment-events";
 import { AttachmentsSection } from "@/components/joueurs/attachments-section";
 import { ExportPlayerPdfButton } from "@/components/joueurs/export-player-pdf-button";
 import { ExportReceiptButton } from "@/components/joueurs/export-receipt-button";
@@ -43,6 +45,7 @@ export default async function PlayerDetailPage({
     { data: payments },
     { data: allPlayers },
     { data: attachments },
+    { data: events },
     { isAdmin, canWrite },
   ] = await Promise.all([
     supabase.from("players").select("*").eq("id", id).maybeSingle(),
@@ -64,6 +67,13 @@ export default async function PlayerDetailPage({
       .select("id, filename, file_path, created_at")
       .eq("player_id", id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("payment_events")
+      .select("*")
+      .eq("player_id", id)
+      .order("changed_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(200),
     getCurrentUserRoles(),
   ]);
 
@@ -291,6 +301,8 @@ export default async function PlayerDetailPage({
 
       <h2 className="mb-3 text-lg font-semibold">Historique des paiements</h2>
       <PaymentHistory payments={paymentRows} canWrite={canWrite} />
+
+      <PaymentJournal events={(events ?? []) as PaymentEvent[]} />
 
       <div className="mt-6">
         <AttachmentsSection

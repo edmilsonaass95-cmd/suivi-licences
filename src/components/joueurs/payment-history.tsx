@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { MoreHorizontalIcon } from "lucide-react";
@@ -16,6 +17,10 @@ import {
 import { formatDateFr } from "@/lib/date";
 import { EditPaymentDialog } from "@/components/joueurs/edit-payment-dialog";
 import { DeletePaymentButton } from "@/components/joueurs/delete-payment-button";
+import {
+  ReturnChequeDialog,
+  type ReturnedCheque,
+} from "@/components/joueurs/return-cheque-dialog";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -73,10 +78,11 @@ export function PaymentHistory({
   canWrite: boolean;
 }) {
   const router = useRouter();
+  const [returning, setReturning] = useState<ReturnedCheque | null>(null);
 
   const handleChequeStatut = async (
     chequeId: string,
-    statut: Cheque["statut"]
+    statut: Exclude<Cheque["statut"], "rendu">
   ) => {
     const result = await updateChequeStatut(chequeId, statut);
     if (result.error) {
@@ -172,7 +178,11 @@ export function PaymentHistory({
                     <TableCell>
                       <Badge
                         variant={
-                          c.statut === "encaisse" ? "default" : "outline"
+                          c.statut === "encaisse"
+                            ? "default"
+                            : c.statut === "rendu"
+                              ? "secondary"
+                              : "outline"
                         }
                       >
                         {CHEQUE_STATUT_LABEL[c.statut]}
@@ -206,6 +216,20 @@ export function PaymentHistory({
                               }
                             >
                               Remettre à encaisser
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={c.statut === "rendu"}
+                              onClick={() =>
+                                setReturning({
+                                  id: c.id,
+                                  numero: c.numero_cheque
+                                    ? `n° ${c.numero_cheque}`
+                                    : `${c.numero_ordre}`,
+                                  montant: Number(c.montant),
+                                })
+                              }
+                            >
+                              Rendre / remplacer…
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -299,6 +323,13 @@ export function PaymentHistory({
           )}
         </div>
       ))}
+      {returning && (
+        <ReturnChequeDialog
+          key={returning.id}
+          cheque={returning}
+          onClose={() => setReturning(null)}
+        />
+      )}
     </div>
   );
 }

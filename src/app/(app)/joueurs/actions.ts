@@ -529,9 +529,22 @@ export async function updatePayment(paymentId: string, values: unknown) {
     };
   }
 
+  // Les chèques rendus restent sur la fiche mais ne comptent pas.
+  const returnedChequeIds = new Set<string>();
+  if (v.mode === "cheque") {
+    const { data: returned } = await supabase
+      .from("cheques")
+      .select("id")
+      .eq("payment_id", paymentId)
+      .eq("statut", "rendu");
+    for (const c of returned ?? []) returnedChequeIds.add(c.id);
+  }
+
   const amount =
     v.mode === "cheque"
-      ? v.cheques.reduce((sum, c) => sum + c.montant, 0)
+      ? v.cheques
+          .filter((c) => !c.id || !returnedChequeIds.has(c.id))
+          .reduce((sum, c) => sum + c.montant, 0)
       : v.mode === "prelevement"
         ? v.echeances.reduce((sum, e) => sum + e.montant, 0)
         : v.amount;
