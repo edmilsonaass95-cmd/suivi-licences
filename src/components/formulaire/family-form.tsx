@@ -10,8 +10,12 @@ import {
   MAX_LICENCIES,
   type SimpleFamilyMode,
 } from "@/lib/demandes/schema";
+import { estimerPrix } from "@/lib/demandes/prix";
 import { PAYMENT_MODE_LABELS } from "@/lib/joueurs/schemas";
+import { NATURE_LABELS, NATURES, type Nature } from "@/lib/joueurs/pricing";
 import { formatDateFr } from "@/lib/date";
+import { getSaisonStart } from "@/lib/categorie-fff";
+import { saisonLabel } from "@/lib/saison-selection";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -50,14 +54,116 @@ type Licencie = {
   nom: string;
   prenom: string;
   annee: string;
+  sexe: "" | "M" | "F";
+  ville: string;
+  nature: "" | Nature;
   modes: Partial<
     Record<SimpleFamilyMode, { montant: string; reference: string }>
   >;
   cheques: Cheque[];
 };
 
-function newLicencie(key: number, nom = ""): Licencie {
-  return { key, nom, prenom: "", annee: "", modes: {}, cheques: [] };
+function newLicencie(key: number, nom = "", ville = ""): Licencie {
+  return {
+    key,
+    nom,
+    prenom: "",
+    annee: "",
+    sexe: "",
+    ville,
+    nature: "",
+    modes: {},
+    cheques: [],
+  };
+}
+
+function prix(licencie: Licencie) {
+  if (
+    !/^\d{4}$/.test(licencie.annee) ||
+    !licencie.sexe ||
+    !licencie.ville.trim() ||
+    !licencie.nature
+  ) {
+    return undefined;
+  }
+  return estimerPrix({
+    annee: Number(licencie.annee),
+    sexe: licencie.sexe,
+    ville: licencie.ville,
+    nature: licencie.nature,
+    cb: licencie.modes.cb !== undefined,
+  });
+}
+
+const lastSeason = saisonLabel(getSaisonStart() - 1);
+
+/** Aide au choix de la nature de la demande, en mots simples. */
+const NATURE_HELP: Record<Nature, string> = {
+  renouvellement: `Avait une licence à l'AAS Sarcelles la saison dernière (${lastSeason}).`,
+  nouvelle_demande: `N'a jamais eu de licence, ou n'en avait pas la saison dernière (${lastSeason}).`,
+  changement_club: `Était licencié(e) dans un autre club la saison dernière (${lastSeason}).`,
+};
+
+const selectClass =
+  "h-8 w-full rounded-lg border border-input bg-background px-2 text-base md:text-sm";
+
+/** Prix de la licence, affiché dès que les informations sont complètes. */
+function PriceBox({ licencie }: { licencie: Licencie }) {
+  const estimation = prix(licencie);
+  if (estimation === undefined) {
+    return (
+      <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+        Renseignez l&apos;année de naissance, le sexe, la ville et la nature de
+        la demande pour voir le prix de la licence.
+      </p>
+    );
+  }
+  if (estimation === null) {
+    return (
+      <p className="rounded-lg bg-muted p-3 text-sm">
+        Le prix de cette licence vous sera confirmé au bureau.
+      </p>
+    );
+  }
+
+  const reste = Math.round((estimation.total - total(licencie)) * 100) / 100;
+  const details = [
+    estimation.mutation > 0 &&
+      `${eur.format(estimation.mutation)} de supplément mutation`,
+    estimation.horsSarcelles > 0 &&
+      `${eur.format(estimation.horsSarcelles)} hors Sarcelles`,
+    estimation.fraisCb > 0 &&
+      `${eur.format(estimation.fraisCb)} de frais de paiement par CB`,
+  ].filter(Boolean);
+
+  return (
+    <div
+      aria-live="polite"
+      className="rounded-lg border border-primary/40 bg-primary/5 p-3"
+    >
+      <p className="flex items-baseline justify-between gap-2">
+        <span className="text-sm">
+          Prix de la licence ({estimation.categorie})
+        </span>
+        <strong className="text-xl">{eur.format(estimation.total)}</strong>
+      </p>
+      {details.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Dont {details.join(", ")}.
+        </p>
+      )}
+      {total(licencie) > 0 && reste > 0 && (
+        <p className="mt-1 text-sm">
+          Reste à payer après ce règlement : <strong>{eur.format(reste)}</strong>
+        </p>
+      )}
+      {reste < 0 && (
+        <p className="mt-1 text-sm text-destructive">
+          Le montant saisi dépasse le prix de {eur.format(-reste)}.
+        </p>
+      )}
+    </div>
+  );
 }
 
 const toNumber = (value: string) => Number(value.replace(",", ".")) || 0;
@@ -122,6 +228,9 @@ export function FamilyForm() {
             nom: l.nom,
             prenom: l.prenom,
             annee: l.annee,
+            sexe: l.sexe || undefined,
+            ville: l.ville,
+            nature: l.nature || undefined,
             paiements: Object.entries(l.modes).map(([mode, value]) => ({
               mode,
               montant: toNumber(value.montant),
@@ -255,6 +364,64 @@ export function FamilyForm() {
               onChange={(e) => update(l.key, { annee: e.target.value })}
             />
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor={`sexe-${l.key}`}>Sexe</Label>
+              <select
+                id={`sexe-${l.key}`}
+                required
+                className={selectClass}
+                value={l.sexe}
+                onChange={(e) =>
+                  update(l.key, { sexe: e.target.value as Licencie["sexe"] })
+                }
+              >
+                <option value="">Choisir…</option>
+                <option value="M">Masculin</option>
+                <option value="F">Féminin</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`ville-${l.key}`}>Ville d&apos;habitation</Label>
+              <Input
+                id={`ville-${l.key}`}
+                required
+                maxLength={60}
+                autoComplete="address-level2"
+                value={l.ville}
+                onChange={(e) => update(l.key, { ville: e.target.value })}
+              />
+            </div>
+          </div>
+          <fieldset className="space-y-2">
+            <legend className="mb-1.5 text-sm font-medium">
+              Nature de la demande
+            </legend>
+            {NATURES.map((n) => (
+              <label
+                key={n}
+                className="flex cursor-pointer gap-3 rounded-lg border border-input p-3 has-checked:border-primary has-checked:bg-primary/5"
+              >
+                <input
+                  type="radio"
+                  name={`nature-${l.key}`}
+                  required
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                  checked={l.nature === n}
+                  onChange={() => update(l.key, { nature: n })}
+                />
+                <span>
+                  <span className="block text-sm font-medium">
+                    {NATURE_LABELS[n]}
+                  </span>
+                  <span className="block text-sm text-muted-foreground">
+                    {NATURE_HELP[n]}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <PriceBox licencie={l} />
 
           <p className="pt-1 text-sm font-medium">Moyens de paiement</p>
           {SIMPLE_MODES.map((mode) => {
@@ -416,7 +583,10 @@ export function FamilyForm() {
           className="w-full"
           onClick={() => {
             const key = nextKey();
-            setLicencies((prev) => [...prev, newLicencie(key, prev[0]?.nom)]);
+            setLicencies((prev) => [
+              ...prev,
+              newLicencie(key, prev[0]?.nom, prev[0]?.ville),
+            ]);
           }}
         >
           <PlusIcon />
@@ -437,7 +607,12 @@ export function FamilyForm() {
       />
 
       <p className="text-right">
-        Total à régler : <strong>{eur.format(grandTotal)}</strong>
+        Total que vous réglez : <strong>{eur.format(grandTotal)}</strong>
+      </p>
+      <p className="text-xs text-muted-foreground">
+        Les prix affichés sont indicatifs : une remise éventuelle ou un tarif
+        particulier (équipes nationales, D3F, Sénior 1) sont appliqués par le
+        bureau.
       </p>
       {error && (
         <p role="alert" className="text-sm text-destructive">

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NATURES } from "@/lib/joueurs/pricing";
 
 /** Moyens de paiement proposés aux familles (ceux de la fiche papier). */
 export const FAMILY_MODES = [
@@ -42,6 +43,10 @@ const licencieSchema = z
       .int()
       .min(1930, "Année de naissance invalide")
       .max(2030, "Année de naissance invalide"),
+    // Facultatifs à la relecture : les premières demandes ne les avaient pas.
+    sexe: z.enum(["M", "F"]).optional(),
+    ville: z.string().trim().max(60).optional(),
+    nature: z.enum(NATURES).optional(),
     paiements: z.array(paiementSchema).max(6),
     cheques: z.array(chequeSchema).max(MAX_CHEQUES),
   })
@@ -55,6 +60,17 @@ export const demandeSchema = z.object({
     telephone: z.string().trim().max(30).optional(),
   }),
   licencies: z.array(licencieSchema).min(1).max(MAX_LICENCIES),
+});
+
+/** Ce que le formulaire des familles exige en plus à l'envoi. */
+export const soumissionSchema = demandeSchema.superRefine((demande, ctx) => {
+  if (demande.licencies.some((l) => !l.sexe || !l.ville || !l.nature)) {
+    ctx.addIssue({
+      code: "custom",
+      message:
+        "Indiquez le sexe, la ville et la nature de la demande de chaque licencié",
+    });
+  }
 });
 
 export type Demande = z.output<typeof demandeSchema>;

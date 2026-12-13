@@ -70,7 +70,13 @@ export function CreatePlayerDialog({
 }: {
   nomPrenom: string;
   /** Nom et prénom déjà séparés ; sinon déduits de « NOM Prénom ». */
-  initial?: { nom: string; prenom: string };
+  initial?: {
+    nom: string;
+    prenom: string;
+    sexe?: "M" | "F";
+    ville?: string;
+    nature?: Nature;
+  };
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (player: CreatedPlayer) => void;
@@ -79,9 +85,9 @@ export function CreatePlayerDialog({
   const [nom, setNom] = useState(initial.nom);
   const [prenom, setPrenom] = useState(initial.prenom);
   const [dateNaissance, setDateNaissance] = useState("");
-  const [sexe, setSexe] = useState<"M" | "F">("M");
-  const [ville, setVille] = useState("Sarcelles");
-  const [nature, setNature] = useState<Nature>("nouvelle_demande");
+  const [sexe, setSexe] = useState<"M" | "F">(given?.sexe ?? "M");
+  const [ville, setVille] = useState(given?.ville || "Sarcelles");
+  const [nature, setNature] = useState<Nature>(given?.nature ?? "nouvelle_demande");
   const [submitting, setSubmitting] = useState(false);
 
   const categorie = dateNaissance

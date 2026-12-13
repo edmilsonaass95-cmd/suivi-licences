@@ -13,6 +13,7 @@ import {
 } from "@/app/(app)/demandes/actions";
 import type { Demande } from "@/lib/demandes/schema";
 import { PAYMENT_MODE_LABELS } from "@/lib/joueurs/schemas";
+import { NATURE_LABELS } from "@/lib/joueurs/pricing";
 import { matchPlayersForFilename } from "@/lib/joueurs/name-matching";
 import { formatDateFr } from "@/lib/date";
 import {
@@ -229,7 +230,14 @@ export function DemandeCard({
             <p className="font-medium">
               {l.nom} {l.prenom}{" "}
               <span className="text-sm font-normal text-muted-foreground">
-                né(e) en {l.annee}
+                {[
+                  `né(e) en ${l.annee}`,
+                  l.sexe && (l.sexe === "F" ? "Féminin" : "Masculin"),
+                  l.ville,
+                  l.nature && NATURE_LABELS[l.nature],
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
             </p>
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -363,6 +371,9 @@ export function DemandeCard({
           initial={{
             nom: demande.licencies[creatingFor].nom.toUpperCase(),
             prenom: demande.licencies[creatingFor].prenom,
+            sexe: demande.licencies[creatingFor].sexe,
+            ville: demande.licencies[creatingFor].ville,
+            nature: demande.licencies[creatingFor].nature,
           }}
           open
           onOpenChange={(next) => {

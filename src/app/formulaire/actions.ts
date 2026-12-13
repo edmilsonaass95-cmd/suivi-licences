@@ -1,14 +1,14 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { demandeSchema } from "@/lib/demandes/schema";
+import { soumissionSchema } from "@/lib/demandes/schema";
 
 /** Dépose la demande d'une famille. Ne renvoie aucune donnée du club. */
 export async function soumettreDemande(values: unknown, piege: string) {
   // Champ invisible : seuls les robots le remplissent.
   if (piege) return { success: true };
 
-  const parsed = demandeSchema.safeParse(values);
+  const parsed = soumissionSchema.safeParse(values);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Données invalides" };
   }
