@@ -12,7 +12,12 @@ import {
 } from "@/lib/demandes/schema";
 import { estimerPrix } from "@/lib/demandes/prix";
 import { PAYMENT_MODE_LABELS } from "@/lib/joueurs/schemas";
-import { NATURE_LABELS, NATURES, type Nature } from "@/lib/joueurs/pricing";
+import {
+  NATURE_LABELS,
+  NATURES,
+  REMISE_PARENTE,
+  type Nature,
+} from "@/lib/joueurs/pricing";
 import { formatDateFr } from "@/lib/date";
 import { getSaisonStart } from "@/lib/categorie-fff";
 import { saisonLabel } from "@/lib/saison-selection";
@@ -77,7 +82,7 @@ function newLicencie(key: number, nom = "", ville = ""): Licencie {
   };
 }
 
-function prix(licencie: Licencie) {
+function prix(licencie: Licencie, fratrie: boolean) {
   if (
     !/^\d{4}$/.test(licencie.annee) ||
     !licencie.sexe ||
@@ -92,6 +97,7 @@ function prix(licencie: Licencie) {
     ville: licencie.ville,
     nature: licencie.nature,
     cb: licencie.modes.cb !== undefined,
+    fratrie,
   });
 }
 
@@ -108,8 +114,14 @@ const selectClass =
   "h-8 w-full rounded-lg border border-input bg-background px-2 text-base md:text-sm";
 
 /** Prix de la licence, affiché dès que les informations sont complètes. */
-function PriceBox({ licencie }: { licencie: Licencie }) {
-  const estimation = prix(licencie);
+function PriceBox({
+  licencie,
+  fratrie,
+}: {
+  licencie: Licencie;
+  fratrie: boolean;
+}) {
+  const estimation = prix(licencie, fratrie);
   if (estimation === undefined) {
     return (
       <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
@@ -150,6 +162,12 @@ function PriceBox({ licencie }: { licencie: Licencie }) {
       {details.length > 0 && (
         <p className="text-xs text-muted-foreground">
           Dont {details.join(", ")}.
+        </p>
+      )}
+      {estimation.remiseFratrie > 0 && (
+        <p className="text-xs font-medium text-primary">
+          Réduction frère ou sœur de {eur.format(estimation.remiseFratrie)}{" "}
+          déduite.
         </p>
       )}
       {total(licencie) > 0 && reste > 0 && (
@@ -421,7 +439,7 @@ export function FamilyForm() {
               </label>
             ))}
           </fieldset>
-          <PriceBox licencie={l} />
+          <PriceBox licencie={l} fratrie={index > 0} />
 
           <p className="pt-1 text-sm font-medium">Moyens de paiement</p>
           {SIMPLE_MODES.map((mode) => {
@@ -610,9 +628,10 @@ export function FamilyForm() {
         Total que vous réglez : <strong>{eur.format(grandTotal)}</strong>
       </p>
       <p className="text-xs text-muted-foreground">
-        Les prix affichés sont indicatifs : une remise éventuelle ou un tarif
-        particulier (équipes nationales, D3F, Sénior 1) sont appliqués par le
-        bureau.
+        Frères et sœurs : {eur.format(REMISE_PARENTE)} de réduction à partir du
+        deuxième licencié, déduits automatiquement. Les prix affichés sont
+        indicatifs : les tarifs particuliers (équipes nationales, D3F, Sénior 1)
+        sont appliqués par le bureau.
       </p>
       {error && (
         <p role="alert" className="text-sm text-destructive">

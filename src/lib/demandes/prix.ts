@@ -5,6 +5,7 @@ import {
   getSupplementHorsSarcelles,
   isHorsSarcelles,
   LICENCE_PRICING,
+  REMISE_PARENTE,
   type Nature,
 } from "@/lib/joueurs/pricing";
 
@@ -15,12 +16,14 @@ export type PrixEstime = {
   mutation: number;
   horsSarcelles: number;
   fraisCb: number;
+  remiseFratrie: number;
 };
 
 /**
  * Prix indicatif présenté à une famille, calculé à partir de ce qu'elle
- * saisit (aucune donnée du club n'est lue). Il ne tient compte ni des niveaux
- * particuliers ni des remises, que le bureau applique sur la fiche.
+ * saisit (aucune donnée du club n'est lue). La réduction frères et sœurs est
+ * déduite à partir du deuxième licencié ; les niveaux particuliers et les autres
+ * remises sont appliqués par le bureau.
  * Renvoie null quand le prix ne peut pas être déterminé avec certitude.
  */
 export function estimerPrix(
@@ -30,12 +33,15 @@ export function estimerPrix(
     ville,
     nature,
     cb,
+    fratrie = false,
   }: {
     annee: number;
     sexe: Sexe;
     ville: string;
     nature: Nature;
     cb: boolean;
+    /** Deuxième licencié de la famille ou suivant. */
+    fratrie?: boolean;
   },
   saisonStart: number = getSaisonStart()
 ): PrixEstime | null {
@@ -50,12 +56,22 @@ export function estimerPrix(
   if (!pricing) return null;
 
   const hors = isHorsSarcelles(ville);
+  const remise = fratrie ? REMISE_PARENTE : 0;
   return {
     categorie,
-    total: getLicencePrice(categorie, sexe, nature, hors, 0, "standard", cb),
+    total: getLicencePrice(
+      categorie,
+      sexe,
+      nature,
+      hors,
+      remise,
+      "standard",
+      cb
+    ),
     base: pricing.base,
     mutation: nature === "changement_club" ? pricing.mutation : 0,
     horsSarcelles: getSupplementHorsSarcelles(categorie, sexe, hors),
     fraisCb: cb ? FRAIS_PAIEMENT_EN_LIGNE : 0,
+    remiseFratrie: remise,
   };
 }

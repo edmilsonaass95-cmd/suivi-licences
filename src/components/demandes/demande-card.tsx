@@ -13,7 +13,7 @@ import {
 } from "@/app/(app)/demandes/actions";
 import type { Demande } from "@/lib/demandes/schema";
 import { PAYMENT_MODE_LABELS } from "@/lib/joueurs/schemas";
-import { NATURE_LABELS } from "@/lib/joueurs/pricing";
+import { NATURE_LABELS, REMISE_PARENTE } from "@/lib/joueurs/pricing";
 import { matchPlayersForFilename } from "@/lib/joueurs/name-matching";
 import { formatDateFr } from "@/lib/date";
 import {
@@ -21,6 +21,7 @@ import {
   type CreatedPlayer,
 } from "@/components/prelevements/create-player-dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
@@ -44,6 +45,7 @@ type Player = {
   nom: string;
   prenom: string;
   date_naissance?: string;
+  remise_motif?: string | null;
 };
 
 const birthYear = (p: Player) => p.date_naissance?.slice(0, 4) ?? "";
@@ -125,6 +127,8 @@ export function DemandeCard({
     () => demande?.licencies.map(initialLines) ?? []
   );
   const [creatingFor, setCreatingFor] = useState<number | null>(null);
+  // Réduction frères et sœurs, proposée dès le deuxième licencié.
+  const [sansRemise, setSansRemise] = useState<number[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleRefuse() {
@@ -146,6 +150,7 @@ export function DemandeCard({
       };
       return {
         playerId: chosen[i],
+        remiseFratrie: i > 0 && !sansRemise.includes(i),
         paiements: l.paiements.flatMap((p, j) => {
           const montant = amountOf(`p${j}`);
           return montant === null ? [] : [{ ...p, montant }];
@@ -343,6 +348,29 @@ export function DemandeCard({
                 </li>
               ))}
             </ul>
+            {i > 0 &&
+              (selected?.remise_motif ? (
+                <p className="text-xs text-muted-foreground">
+                  Une remise est déjà enregistrée sur cette fiche : elle est
+                  conservée.
+                </p>
+              ) : (
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={!sansRemise.includes(i)}
+                    disabled={!canWrite || submitting}
+                    onCheckedChange={(checked) =>
+                      setSansRemise((prev) =>
+                        checked === true
+                          ? prev.filter((x) => x !== i)
+                          : [...prev, i]
+                      )
+                    }
+                  />
+                  Appliquer la réduction frère ou sœur (−{" "}
+                  {eur.format(REMISE_PARENTE)})
+                </label>
+              ))}
             <p className="text-right text-sm">
               Total : <strong>{eur.format(total)}</strong>
             </p>

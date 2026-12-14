@@ -5,11 +5,15 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserRoles } from "@/lib/auth/get-role";
 import { createPayment } from "@/app/(app)/joueurs/actions";
 import { paymentSchema } from "@/lib/joueurs/schemas";
+import { REMISE_PARENTE } from "@/lib/joueurs/pricing";
+import { refreshPlayerPrices } from "@/lib/joueurs/seasons";
 
 const NOT_ALLOWED = "Action réservée aux administrateurs et gestionnaires.";
 
 export type ValidationLicencie = {
   playerId: string;
+  /** Appliquer la réduction frère ou sœur sur la fiche (2e licencié et suivants). */
+  remiseFratrie?: boolean;
   paiements: {
     mode: "espece" | "cb" | "pass_aglo" | "pass_sport" | "ancv";
     montant: number;
@@ -107,6 +111,28 @@ export async function validerDemande(
     .select("id");
   if (claimError) return { error: claimError.message };
   if (!claimed?.length) return { error: "Cette demande a déjà été traitée." };
+
+  // Réduction frères et sœurs : posée sur la fiche avant les paiements, pour
+  // que le prix corresponde à celui annoncé à la famille. Une remise déjà
+  // saisie n'est pas remplacée.
+  const siblings = licencies
+    .slice(1)
+    .filter((l) => l.remiseFratrie && l.playerId !== licencies[0].playerId)
+    .map((l) => l.playerId);
+  if (siblings.length > 0) {
+    const { error: remiseError } = await supabase
+      .from("players")
+      .update({
+        remise: REMISE_PARENTE,
+        remise_motif: "parente",
+        remise_lien_joueur_id: licencies[0].playerId,
+        remise_note: "Formulaire famille",
+      })
+      .in("id", siblings)
+      .is("remise_motif", null);
+    if (remiseError) console.error("remise fratrie:", remiseError.message);
+    await refreshPlayerPrices(supabase, siblings);
+  }
 
   let created = 0;
   const errors: string[] = [];

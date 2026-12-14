@@ -37,7 +37,7 @@ export default async function DemandesPage() {
       fetchAllRows((from, to) =>
         supabase
           .from("players")
-          .select("id, nom, prenom, date_naissance")
+          .select("id, nom, prenom, date_naissance, remise_motif")
           .order("nom")
           .order("id")
           .range(from, to)
