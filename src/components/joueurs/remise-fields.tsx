@@ -8,6 +8,7 @@ import {
 import { REMISE_PARENTE } from "@/lib/joueurs/pricing";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { PlayerCombobox } from "@/components/joueurs/player-combobox";
 import {
   Select,
   SelectContent,
@@ -69,32 +70,15 @@ export function RemiseFields({
           <p className="text-sm text-muted-foreground">
             Remise fixe de {REMISE_PARENTE}€ appliquée.
           </p>
-          <Label className="pt-1.5">Joueur ou joueuse concerné(e)</Label>
-          <Select
+          <Label htmlFor="remise-lien" className="pt-1.5">
+            Joueur ou joueuse concerné(e)
+          </Label>
+          <PlayerCombobox
+            id="remise-lien"
+            players={players}
             value={linkedPlayerId ?? ""}
-            onValueChange={(v) => onLinkedPlayerChange(v ?? "")}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Choisir un joueur ou une joueuse">
-                {(v: string) => {
-                  const p = players.find((pl) => pl.id === v);
-                  return p ? `${p.nom} ${p.prenom}` : "Choisir";
-                }}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {players.length === 0 && (
-                <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                  Aucun autre joueur enregistré
-                </div>
-              )}
-              {players.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.nom} {p.prenom}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onChange={onLinkedPlayerChange}
+          />
           {linkedError && (
             <p className="text-sm text-destructive">{linkedError}</p>
           )}
