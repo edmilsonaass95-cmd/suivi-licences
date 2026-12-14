@@ -8,6 +8,7 @@ import {
   Users,
   CalendarClock,
   HandCoins,
+  Shirt,
   Inbox,
   Landmark,
   Upload,
@@ -33,6 +34,7 @@ const navItems = [
   { href: "/echeancier", label: "Échéancier", icon: CalendarClock },
   { href: "/prelevements", label: "Paiements en ligne", icon: Landmark },
   { href: "/defraiements", label: "Défraiements", icon: HandCoins },
+  { href: "/equipement", label: "Équipement", icon: Shirt },
 ];
 
 const adminItems = [

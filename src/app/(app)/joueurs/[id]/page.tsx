@@ -12,6 +12,10 @@ import { AddPaymentDialog } from "@/components/joueurs/add-payment-dialog";
 import { EditPlayerDialog } from "@/components/joueurs/edit-player-dialog";
 import { PaymentHistory, type PaymentRow } from "@/components/joueurs/payment-history";
 import { PaymentJournal } from "@/components/joueurs/payment-journal";
+import { PlayerEquipement } from "@/components/equipements/player-equipement";
+import { loadPacks, loadRemises, loadStock } from "@/lib/equipements/data";
+import { loadPaiements } from "@/lib/equipements/load-paiements";
+import { etatPaiement } from "@/lib/equipements/paiement";
 import { DefraiementCard } from "@/components/defraiements/defraiement-card";
 import type { DefraiementEtat } from "@/lib/joueurs/defraiement";
 import type { PaymentEvent } from "@/lib/joueurs/payment-events";
@@ -89,6 +93,14 @@ export default async function PlayerDetailPage({
   ]);
 
   if (!player) notFound();
+
+  // Vide tant que la migration des équipements n'est pas passée.
+  const [{ packs }, stock, remises, paiements] = await Promise.all([
+    loadPacks(supabase),
+    loadStock(supabase),
+    loadRemises(supabase, getSaisonStart(), id),
+    loadPaiements(supabase, getSaisonStart(), id),
+  ]);
 
   const linkedPlayer = player.remise_lien_joueur_id
     ? (allPlayers ?? []).find((p) => p.id === player.remise_lien_joueur_id)
@@ -317,6 +329,24 @@ export default async function PlayerDetailPage({
         playerId={player.id}
         etat={defraiement as DefraiementEtat | null}
         coaches={[...new Set((coachRows ?? []).map((c) => c.coach))].sort()}
+        canWrite={canWrite}
+      />
+
+      <PlayerEquipement
+        player={{
+          id: player.id,
+          nom: `${player.nom} ${player.prenom}`,
+          ...etatPaiement({
+            prix: licencePrice,
+            paye: paid,
+            chequesAVenir: paiements.chequesAVenir.get(player.id) ?? 0,
+            prelevementsPrevus:
+              paiements.prelevementsPrevus.get(player.id) ?? 0,
+          }),
+        }}
+        packs={packs}
+        stock={stock}
+        remises={remises}
         canWrite={canWrite}
       />
 
